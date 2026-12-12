@@ -1,43 +1,91 @@
-# Kit WhatsApp para Grokbot
+# Conecta tu WhatsApp a Grok
 
-Deja una línea de WhatsApp conectada a Grokbot con el mismo MCP que ya usamos (adelaidasofia/whatsapp-mcp). No hay versión especial para Grokbot: es un servidor MCP estándar.
+Este kit deja tu WhatsApp conectado a Grok desde tu Mac. Grok podrá leer tus chats, buscar contactos y enviar mensajes por ti. También funciona con cualquier otro asistente que acepte conectores MCP (Claude, Cursor y similares).
 
-## Antes de ir
-- La SIM activa en un teléfono, con el número registrado en WhatsApp Business.
-- Internet en el computador.
+Funciona como WhatsApp Web: tu Mac queda como un «dispositivo vinculado» más de tu cuenta. Tus mensajes se guardan cifrados en tu Mac y no pasan por ningún servidor nuestro.
 
-## En la Mac donde corre Grokbot (10 minutos)
-1. Abre Terminal y pega esto (descarga el kit y arranca el instalador):
+## Lo que necesitas
+- Una Mac, Apple (M1 o más nueva) o Intel, encendida y con internet mientras quieras que Grok use tu WhatsApp.
+- Tu teléfono con WhatsApp o WhatsApp Business.
+- 10 minutos.
+
+## 1. Instala (una sola vez)
+1. Abre la app **Terminal**, pega esto y presiona Enter (descarga el kit y arranca el instalador):
    ```bash
    cd ~ && curl -L https://github.com/juanjose-30x/whatsapp-bot-kit/archive/refs/heads/main.tar.gz | tar xz && cd whatsapp-bot-kit-main && ./instalar.sh
    ```
-   - Si dice que falta `uv`, corre el comando que muestra y repite.
-2. Aparece un QR. En el teléfono de la línea: WhatsApp > Dispositivos vinculados > Vincular un dispositivo.
-4. Cuando quede conectado, cierra con Ctrl+C y corre `cd ~/whatsapp-bot-kit-main && ./instalar.sh servicio`. Debe decir `Conectado: True`.
-5. En Grokbot, agrega un conector MCP personalizado por URL con `http://127.0.0.1:8091/mcp`. No pide clave ni inicio de sesión.
-6. Prueba: pídele a Grokbot que liste los últimos chats de WhatsApp.
+   Si te pasaron el zip: descomprímelo, escribe `cd ` en Terminal, arrastra la carpeta a la ventana, presiona Enter y corre `./instalar.sh`.
+   Si te dice que falta `uv`, copia el comando que te muestra, córrelo y repite `./instalar.sh`.
+2. Aparece un código QR. En tu teléfono abre WhatsApp > **Dispositivos vinculados** > **Vincular un dispositivo** y escanéalo.
+3. Cuando diga que quedó conectado, presiona Ctrl+C y corre:
+   ```bash
+   ./instalar.sh servicio
+   ```
+   Debe decir `Conectado: True` y mostrarte la URL de tu conector. Desde ahora arranca solo cada vez que prendas la Mac.
 
-Todo queda en `~/whatsapp-grokbot`. Registro: `~/whatsapp-grokbot/bridge.out`.
+## 2. Conéctalo a Grok
+Depende de dónde uses Grok.
 
-## Que el bot responda solo (avisos)
-El conector solo le da herramientas a Grokbot; para que se active cuando entra un mensaje hay que encender los avisos:
-1. Pídele a Grokbot un webhook (una URL pública que lo activa).
-2. Corre `./instalar.sh avisos <URL>`. Queda un tercer servicio que revisa el puente cada 10 segundos y le envía a esa URL cada mensaje entrante nuevo (chat, nombre y texto).
-3. Para limitar quién activa al bot, escribe los números permitidos en `~/whatsapp-grokbot/permitidos.txt`, uno por línea. Vacío = cualquiera.
+**Grok en grok.com o en la app del teléfono.** Grok corre en internet y no puede ver tu Mac directamente, así que necesitas una URL pública:
+1. Instala el túnel una vez (necesitas Homebrew): `brew install cloudflared`
+2. Corre `./instalar.sh publico`. Te da una URL del tipo `https://algo.trycloudflare.com/<llave>/mcp`.
+3. En Grok, agrega un conector o servidor MCP remoto y pega esa URL.
 
-Los grupos no generan aviso. Enciende los avisos en **un solo computador**. La URL del webhook es una llave: quien la tenga puede activar al bot.
+**Grok Bot o un asistente que corre en tu Mac.** Usa la URL local que mostró `./instalar.sh servicio` (vuelves a verla con `./instalar.sh mcp`). Si tu asistente no acepta conectores pero sí corre comandos, dale estos:
+```bash
+~/whatsapp-grok/wa.py chats              # últimos chats
+~/whatsapp-grok/wa.py leer 573001234567  # mensajes de un chat
+~/whatsapp-grok/wa.py buscar Ana         # buscar un contacto
+~/whatsapp-grok/wa.py enviar 573001234567 Hola, ¿cómo vas?
+```
 
-## Otros clientes MCP
-`./instalar.sh servicio` deja dos servicios: el puente de WhatsApp (puerto 8090) y el conector MCP por URL (puerto 8091). Los dos escuchan solo dentro de la Mac. Para un cliente que use comando en vez de URL: `uv --directory ~/whatsapp-grokbot/mcp-server run main.py` con `WHATSAPP_BRIDGE_PORT=8090`.
+**Prueba:** pídele a Grok «lista mis últimos 5 chats de WhatsApp».
 
-## Dos computadores (arriba y abajo)
-Se instala en los dos: cada uno corre `./instalar.sh` y escanea su propio QR (WhatsApp permite hasta 4 dispositivos vinculados). Si se programa una respuesta automática, que quede en uno solo; si no, el bot responde doble.
+## Seguridad: lee esto
+- **La URL es la llave de tu WhatsApp.** Quien la tenga puede leer tus chats y escribir como tú. No la pegues en ningún otro lado ni la compartas.
+- Si crees que alguien la vio, corre `./instalar.sh llave-nueva`. La URL anterior deja de funcionar al instante.
+- Si no estás usando la URL pública, ciérrala con `./instalar.sh privado`. El conector sigue funcionando dentro de tu Mac.
+- Antes de enviar, el conector prepara un borrador y lo confirma en un segundo paso. Revisa lo que Grok va a mandar antes de decirle que sí.
 
-## Reglas de la línea
-- Primera semana: el bot solo responde y le escribe al equipo.
-- Después: máximo 20 a 25 primeros mensajes por día, espaciados.
-- El teléfono de la SIM debe conectarse a internet al menos cada 14 días.
-- La sesión vence cada cierto tiempo: si `./instalar.sh estado` no dice conectado, se vuelve a escanear el QR.
+## Uso diario
+| Para | Comando |
+|---|---|
+| Ver si está conectado y cuál es la URL pública | `./instalar.sh estado` |
+| Ver la URL local | `./instalar.sh mcp` |
+| Abrir o renovar la URL pública | `./instalar.sh publico` |
+| Cerrar la URL pública | `./instalar.sh privado` |
+| Cambiar la llave | `./instalar.sh llave-nueva` |
+| Apagar todo | `./instalar.sh quitar` |
+
+**La URL pública cambia** si la Mac se reinicia o se cae el internet. Corre `./instalar.sh estado` para ver la nueva y actualízala en Grok.
+
+**Si dice `Conectado: False`:** la sesión venció o la cerraste desde el teléfono. Corre `./instalar.sh` y vuelve a escanear el QR. Tu teléfono debe conectarse a internet al menos una vez cada 14 días.
+
+## Que Grok reaccione cuando te escriben (opcional)
+El conector solo le da herramientas a Grok: Grok no se entera solo de que te llegó un mensaje. Si tu asistente te da un webhook (una URL que lo activa), corre:
+```bash
+./instalar.sh avisos https://la-url-del-webhook
+```
+Desde ese momento, cada mensaje que te llegue se envía a esa URL con el chat, el nombre y el texto. Los grupos no generan aviso. Para que solo avisen ciertas personas, escribe sus números en `~/whatsapp-grok/permitidos.txt`, uno por línea y con indicativo.
+
+## Más de una línea en la misma Mac
+Antepone `LINEA=nombre` a todos los comandos. Ejemplo para un segundo número:
+```bash
+LINEA=trabajo ./instalar.sh
+LINEA=trabajo ./instalar.sh servicio
+LINEA=trabajo ./instalar.sh publico
+```
+Cada línea queda en su propia carpeta (`~/whatsapp-grok-trabajo`), con su propio puerto y su propia llave.
+
+## Cuida tu número
+WhatsApp bloquea los números que se comportan como robots. Para evitarlo:
+- No mandes más de 20 a 25 mensajes por día a personas que no te han escrito, y espácialos varios minutos.
+- No pidas envíos masivos ni listas de difusión por aquí.
+- Si notas avisos de WhatsApp sobre actividad inusual, para los envíos unos días.
+
+## Borrar todo
+1. `./instalar.sh quitar`. El comando te muestra cómo borrar la carpeta y la clave del Llavero.
+2. En tu teléfono: WhatsApp > Dispositivos vinculados > cierra la sesión de este computador.
 
 ## Créditos
-Puente y servidor MCP de [adelaidasofia/whatsapp-mcp](https://github.com/adelaidasofia/whatsapp-mcp) (licencia MIT), con parches propios. Solo macOS.
+El puente de WhatsApp y el servidor MCP vienen de [adelaidasofia/whatsapp-mcp](https://github.com/adelaidasofia/whatsapp-mcp) (licencia MIT), con ajustes propios. El puente está compilado con la última versión de whatsmeow (diciembre de 2026). Solo funciona en macOS.

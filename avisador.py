@@ -7,7 +7,7 @@ Solo usa la biblioteca estándar de Python.
 """
 import json, os, sys, time, urllib.request, urllib.parse
 
-DIR = os.environ.get("AVISADOR_DIR", os.path.expanduser("~/whatsapp-grokbot"))
+DIR = os.environ.get("AVISADOR_DIR", os.path.expanduser("~/whatsapp-grok"))
 PUENTE = "http://127.0.0.1:%s" % os.environ.get("WHATSAPP_BRIDGE_PORT", "8090")
 CADA = int(os.environ.get("AVISADOR_CADA_SEGUNDOS", "10"))
 GRUPOS = os.environ.get("AVISADOR_GRUPOS", "0") == "1"
